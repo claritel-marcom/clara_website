@@ -135,9 +135,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  height: 2.5rem;
-  padding-inline: 1rem;
-  border-radius: 0.5rem;
+  /* Sized through custom properties so a variant such as `clara-cta-hero`
+     can scale it without depending on utility order. */
+  height: var(--cta-h, 2.5rem);
+  padding-inline: var(--cta-px, 1rem);
+  border-radius: var(--cta-radius, 0.5rem);
   border: 1px solid var(--color-brand-15);
   background-image: var(--gradient-gloss), var(--gradient-brand-cta);
   background-size:
@@ -148,8 +150,8 @@
     top,
     top;
   color: var(--color-brand-99);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: var(--cta-fs, 0.875rem);
+  line-height: var(--cta-lh, 1.25rem);
   font-weight: 500;
   box-shadow: var(--shadow-cta);
   cursor: pointer;
@@ -169,6 +171,16 @@
     filter: grayscale(0.4) opacity(0.6);
     cursor: not-allowed;
   }
+}
+
+/* Hero-scale variant of the signature CTA. A marketing page needs a bigger
+   target than the 40px in-app control; only the size tokens change. */
+@utility clara-cta-hero {
+  --cta-h: 3rem;
+  --cta-px: 1.5rem;
+  --cta-fs: 1rem;
+  --cta-lh: 1.5rem;
+  --cta-radius: 0.625rem;
 }
 
 @utility clara-filters-btn {

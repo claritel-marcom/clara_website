@@ -17,8 +17,9 @@ const robotoMono = Roboto_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Clara by Claritel.ai",
-  description: "Clara Voice — conversational AI agents by Claritel.ai.",
+  title: "Clara — Action-based Voice AI agents for high-stake conversations",
+  description:
+    "Clara's voice AI understands customer requests, fetches information, and takes action across connected business systems, so teams can manage complex workflows at scale.",
   icons: {
     icon: "/icons/icon_original.svg",
     apple: "/icons/icon_light_bg.svg",
