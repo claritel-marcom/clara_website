@@ -18,3 +18,6 @@
 | `icon_dark_bg.svg` | Mark on a rounded dark background tile |
 
 Reference from the site root, e.g. `/logos/on_light.svg` or `/icons/icon_original.svg`.
+
+Brand colors, typography, gradients and component styles are documented in
+[`docs/ui-style-guide.md`](../docs/ui-style-guide.md).
