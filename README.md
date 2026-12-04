@@ -15,59 +15,67 @@ Visit `/style-guide` for a living render of every token in both themes.
 `app/page.tsx` composes `components/site-header.tsx` and `components/hero.tsx`.
 The header nav targets are `#` placeholders until those pages exist.
 
-### The reactive background
+The hero is a permanent night section in both themes, because the Spline scene
+behind it is authored dark. `dark` on the hero and header wrappers re-points
+the design system's semantic tokens for those subtrees, which is why the copy
+can still be written against `text-content-brand` and friends.
 
-`components/reactive-grid.tsx` draws the hero's field of tiles on a canvas.
+### The Spline background
 
-It is a reproduction of the Spline scene kept at
-[`docs/design/reactive_background.spline`](docs/design/reactive_background.spline),
-**not** a load of that file. `@splinetool/runtime` refuses it:
+`components/spline-scene.tsx` loads `public/spline/reactive_background.spline`
+through `@splinetool/runtime`. It is the editor file as supplied — no
+`.splinecode` export involved.
+
+Two things about that are easy to get wrong:
+
+**The runtime's warning is only a warning.** Given a `.spline` URL it logs:
 
 > The Spline Runtime only accepts .splinecode files that are generated from
 > Spline export panel. The .spline files are only meant to be used by the Editor.
 
-A `.spline` file is the editor's project document. The runtime wants a
-`.splinecode` produced by **Export → Code** in Spline, which is a different
-artifact. So the scene was decoded (it is msgpackr with record extensions) and
-its parameters rebuilt natively:
+That is a `console.warn`, not a rejection. The load proceeds, the editor
+document parses, and the runtime migrates its schema on the way in (`updating
+from 115 to 136`). The scene resolves to ~1200 objects — `Target`,
+`Rectangle Clones`, `Clone 0…N`.
 
-| Scene | Reproduced as |
-| --- | --- |
-| `grid` cloner, count `[40, 15, 1]`, 200-unit square cells | ~38px cells, column count held near 40 where there is room |
-| Empty "Target" with a `Follow` event on `plane: "cursor"` | damped pointer tracked on `window` |
-| `Conditional` → `Distance` test of 500 units (2.5 cells) | `RADIUS_IN_CELLS = 2.5`, smoothstep falloff |
-| `Transition` in: 300ms, `cubic-bezier(0.687, -0.278, 0.58, 1)` | `RISE_MS`, `easeOutBack` for the overshoot |
-| `Transition` out: ~500ms | `FALL_MS` |
-| `pingpong-rewind`, 10s, `repeat: -1` | `AMBIENT_PERIOD_MS` |
-| Perlin `randomness` drift | per-tile hashed seed and phase offset |
-| `#3b3686` / `#15142c` / `#8a8bb6` / `#a0a3c0` | `PALETTES`, mapped onto the brand ramps per theme |
+**It fetches wasm from a CDN unless told otherwise.** Left alone the runtime
+pulls `bevel.wasm` from Spline's CDN, which fails behind a restrictive network
+and adds a third-party dependency to the hero. The `wasmPath` constructor
+option points it at our own copy:
 
-Rebuilding it rather than shipping the scene keeps roughly 1.3MB of runtime and
-geometry off a landing page, and it reads the theme, so the field follows the
-light/dark toggle. It also degrades properly: under `prefers-reduced-motion` it
-paints one static frame and binds no listeners, it ignores `pointerType:
-"touch"`, and an `IntersectionObserver` parks the render loop when the hero is
-scrolled away or the tab is hidden.
-
-**To use the real Spline scene instead**, export `scene.splinecode` from the
-editor, then:
-
-```bash
-npm install @splinetool/react-spline @splinetool/runtime
+```ts
+new Application(canvas, { wasmPath: "/spline" });
 ```
 
-and swap `<ReactiveGrid />` in `components/hero.tsx` for Spline's `<Spline
-scene="..." />`. Keep the mask wrapper and the bottom fade — those belong to the
-hero, not to the background. Budget for the bundle and keep a reduced-motion
-fallback.
+`public/spline/` therefore holds the scene plus `bevel.wasm` and `bevel.js`
+(~420KB total). Only bevel is needed; the runtime's physics, navmesh, boolean
+and hana-ui wasm are not fetched by this scene.
+
+### Cost and fallbacks
+
+The runtime is the heaviest thing on the page — roughly 70 JS chunks plus the
+wasm — so it is kept off the critical path:
+
+- loaded only on the client, via `await import("@splinetool/runtime")`
+- never loaded under `prefers-reduced-motion`
+- `app.stop()` / `app.play()` driven by an `IntersectionObserver` and
+  `visibilitychange`, so it stops rendering off screen or in a hidden tab
+- `app.dispose()` on unmount
+
+`public/spline/poster.jpg` (32KB, a frame captured from the scene itself)
+sits behind the canvas. It holds the first paint, the reduced-motion case and
+any load failure; the canvas fades in over it once the scene is ready.
+
+If the scene proves too heavy on low-end phones, the cheapest fix is to gate
+the import on a width media query and let the poster serve small screens.
 
 ### Logos and `next/image`
 
 The wordmarks are SVG, and `next/image` rejects SVG through its optimizer
 unless `dangerouslyAllowSVG` is set — which would also permit SVG from any
-configured remote host. The two `<Image>` tags in the header pass `unoptimized`
-instead; vectors gain nothing from raster optimization.
-
+configured remote host. The header's `<Image>` passes `unoptimized` instead;
+vectors gain nothing from raster optimization. The header always uses the
+on-dark wordmark, since it sits over the dark scene in both themes.
 
 ## Theme
 
